@@ -35,7 +35,6 @@ GROUP BY
 ORDER BY
     beviljad DESC
 
-
 --1C, Number of REJECTED applications by field of education
 SELECT
     "Utbildningsområde",
@@ -49,3 +48,32 @@ GROUP BY
 ORDER BY
     avslag DESC
 
+--1d, Number of APPROVED applications by program name within Data/IT
+SELECT
+    Utbildningsnamn,
+    COUNT(*) AS antal_beviljad
+FROM
+    tabell_3
+WHERE
+    "Utbildningsområde" = 'Data/IT'
+    AND Beslut = 'Beviljad'
+GROUP BY
+    Utbildningsnamn
+ORDER BY
+    antal_beviljad DESC,
+    Utbildningsnamn;
+
+--1e, Number of REJECTED applications by program name within Data/IT
+SELECT
+    Utbildningsnamn,
+    COUNT(*) AS antal_avslag
+FROM
+    tabell_3
+WHERE
+    "Utbildningsområde" = 'Data/IT'
+    AND Beslut = 'Avslag'
+GROUP BY
+    Utbildningsnamn
+ORDER BY
+    antal_avslag DESC,
+    Utbildningsnamn;
