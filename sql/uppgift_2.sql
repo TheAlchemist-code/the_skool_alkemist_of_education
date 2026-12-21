@@ -15,7 +15,7 @@
 -- Note: the data is per administrative unit, not per company group.
 -- For example IT-Högskolan Stockholm AB and IT-Högskolan Sverige AB count as two providers.
 -- LLM reviwed the text so that the argument becomes more compelling. 
-
+--- Window functioner
 WITH
     beviljade_per_anodnare AS (
         SELECT
@@ -46,3 +46,68 @@ ORDER BY
     "Utbildningsområde",
     placering,
     "Utbildningsanordnare administrativ enhet";
+
+--Set operations 
+-- Q2.2: In which counties (län) did providers apply for Data/IT programs
+-- but did not get a single one approved?
+--
+-- Why this matters for The Skool:
+-- These counties are either hard markets for Data/IT, or open markets where
+-- nobody has succeeded yet. Both are useful to know before The Skool applies there.
+-- If many different providers tried and all failed, it is probably hard to get approved.
+-- If only one provider tried, the county may just be untested.
+--
+-- Result: 9 counties, 20 rejected applications in total.
+-- Örebro had the most attempts: 5 applications from 3 different providers, all rejected.
+-- In Norrbotten, 2 applications came from the same provider.
+--
+-- How it works:
+-- EXCEPT takes counties where Data/IT was applied for and removes counties
+-- where Data/IT was approved. What is left is counties with zero approvals.
+-- Then I count applications and unique providers for those counties.
+--
+-- Limitations:
+-- 'Flera kommuner' is not a real county and is excluded. Those applications
+-- belong to real counties but are not counted here (see bonus task 3).
+-- The numbers are small, so this shows a signal, not a proof.
+--
+-- Outer query correction was done with help from an LLM.
+WITH
+    lan_utan_beviljade AS (
+        SELECT DISTINCT
+            "Län"
+        FROM
+            tabell_3
+        WHERE
+            "Utbildningsområde" = 'Data/IT'
+            AND "Län" <> 'Flera kommuner'
+        EXCEPT
+        SELECT DISTINCT
+            "Län"
+        FROM
+            tabell_3
+        WHERE
+            "Utbildningsområde" = 'Data/IT'
+            AND Beslut = 'Beviljad'
+    )
+SELECT
+    "Län",
+    COUNT(*) AS antal_sokta,
+    COUNT(
+        DISTINCT "Utbildningsanordnare administrativ enhet"
+    ) AS antal_anordnare
+FROM
+    tabell_3
+WHERE
+    "Utbildningsområde" = 'Data/IT'
+    AND "Län" IN (
+        SELECT
+            "Län"
+        FROM
+            lan_utan_beviljade
+    )
+GROUP BY
+    "Län"
+ORDER BY
+    antal_sokta DESC,
+    "Län";
