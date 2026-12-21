@@ -111,3 +111,62 @@ GROUP BY
 ORDER BY
     antal_sokta DESC,
     "Län";
+
+-- Q2.3: Do applications with "AI" in the program name get approved more or less often?
+-- Compared per education area against the area's overall approval rate.
+--
+-- Why this matters for The Skool:
+-- AI is a popular word right now and many providers put it in their program names.
+-- The Skool needs to know if that actually helps an application, or if it hurts.
+--
+-- Result: in every area, AI applications were approved less often than the area average.
+-- Data/IT: 1 of 30 AI applications approved (3.3%), compared to 14.1% for all Data/IT.
+-- So adding "AI" to the name does not seem to increase the chance of approval.
+-- One possible reason is that MYH already sees too many AI programs, or that the
+-- applications fail to show a real need from employers. This is an interpretation, not a proof.
+--
+-- How it works:
+-- The CTE counts four numbers per area: all applied, all approved, AI applied, AI approved.
+-- The regex \bAI\b is used inside FILTER (not WHERE) so the baseline stays in the same query.
+-- The outer query calculates the two percentages and removes areas with no AI applications
+-- (otherwise division by zero).
+--
+-- Limitations: only one application round (2025), so this is not a trend over time.
+-- The AI numbers are small in most areas.
+--
+-- Query and comment written with help from an LLM, reviewed by me.
+WITH
+    ai_per_omrade AS (
+        SELECT
+            "Utbildningsområde",
+            COUNT(*) AS alla_sokta,
+            COUNT(*) FILTER (
+                WHERE
+                    Beslut = 'Beviljad'
+            ) AS alla_beviljade,
+            COUNT(*) FILTER (
+                WHERE
+                    regexp_matches (Utbildningsnamn, '\bAI\b')
+            ) AS ai_sokta,
+            COUNT(*) FILTER (
+                WHERE
+                    regexp_matches (Utbildningsnamn, '\bAI\b')
+                    AND Beslut = 'Beviljad'
+            ) AS ai_beviljade
+        FROM
+            tabell_3
+        GROUP BY
+            "Utbildningsområde"
+    )
+SELECT
+    "Utbildningsområde",
+    ai_sokta,
+    ai_beviljade,
+    ROUND(ai_beviljade / ai_sokta * 100, 1) AS procent_beviljade_ai,
+    ROUND(alla_beviljade / alla_sokta * 100, 1) AS procent_beviljade_alla
+FROM
+    ai_per_omrade
+WHERE
+    ai_sokta > 0
+ORDER BY
+    ai_sokta DESC;
